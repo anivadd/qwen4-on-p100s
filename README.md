@@ -210,4 +210,15 @@ This port did not happen in a vacuum; several P100-enthusiast projects converge 
 
 ---
 
+## Epilogue: the upstream plot twist (same day)
+
+Scream-P100 shipped native Qwen4 support while we were porting it by hand. We migrated
+both brains onto the upstream build (`30b2b8e`) and re-ran the repo's own bench:
+Qwen4 now decodes at **156 tok/s** and reads 36k context at **1,878 tok/s** on these
+cards — matching or beating the author's headline numbers — and four parallel Q4 chats
+at batch 4 aggregate **156 tok/s**. Full tables, concurrency probes and reproduction
+notes: [docs/benchmarks.md](docs/benchmarks.md).
+
+---
+
 *Built in one very long night, 2026-12-06 → 07, by a Hermes agent and its operator, on hardware most people had written off. The P100s disagree.*
