@@ -1,0 +1,29 @@
+{
+  "tokenizer": "/data/flash-next-q4/prep/tokenizer",
+  "model_name": "qwen4-35b-a3b-ud-q4_k_xl",
+  "port": 8080,
+  "gpu": "0,1",
+  "drafting": "off",
+  "exe": "/home/<user>/Scream-P100-q4/build-q4/split/strata-split-2",
+  "cwd": "/home/<user>/Scream-P100-q4/engine",
+  "log": "/home/<user>/q4-logs/strata-split-2.log",
+  "args": [
+    "--native", "/data/models/qwen4-35b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "--max-context", "262144",
+    "--conversation-cache-mib", "200",
+    "--batch", "1"
+  ],
+  "env": {
+    "FNX_ARENA": "1",
+    "FNX_EXPERT_RAM_GIB": "12",
+    "FNX_EXPERT_PROFILE": "/home/<user>/q4-routes.bin",
+    "FNX_ARENA_RESERVE_MIB": "128",
+    "FNX_PF_TAIL_MIB": "256",
+    "FNX_PF_STAGE_MIB": "128",
+    "FNX_READ_WINDOWS": "32",
+    "FNX_PLE_RAM": "1",
+    "FNX_P100_ATTN": "0",
+    "FNX_P100_ATTN_DEC": "0",
+    "FNX_PREFETCH": "0"
+  }
+}

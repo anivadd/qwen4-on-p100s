@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen4-35B-A3B on two Tesla P100s</title>
+<meta name="description" content="How a 2016 GPU stack learned to speak a December-2026 MoE model — the full port post-mortem: five walls, four fixes, and 52 tok/s on Pascal.">
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:#2d333b;
+    --txt:#e6edf3; --dim:#8b949e; --acc:#5ab0ff; --good:#3fb950; --warn:#d29922; --bad:#f85149;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box} html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px 80px}
+  a{color:var(--acc);text-decoration:none} a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.88em;background:var(--panel2);
+       border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+  pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+      padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.55}
+  pre code{background:none;border:none;padding:0}
+  h1{font-size:2.1rem;line-height:1.2;margin:0 0 .4em}
+  h2{font-size:1.45rem;margin:2.4em 0 .6em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+  h3{font-size:1.08rem;margin:1.6em 0 .5em}
+  .hero{padding:64px 0 8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .hero .sub{color:var(--dim);font-size:1.08rem;max-width:46em}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+  .badge{font-family:var(--mono);font-size:.74rem;padding:4px 10px;border-radius:999px;
+         border:1px solid var(--line);background:var(--panel);color:var(--dim)}
+  .badge b{color:var(--txt);font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:26px 0}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .stat .n{font-family:var(--mono);font-size:1.5rem;font-weight:700;color:var(--acc)}
+  .stat .l{color:var(--dim);font-size:.8rem;margin-top:2px}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.9rem}
+  th,td{border:1px solid var(--line);padding:7px 11px;text-align:left}
+  th{background:var(--panel2);font-weight:600}
+  td.num{font-family:var(--mono)}
+  .wall{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--bad);
+        border-radius:8px;padding:16px 20px;margin:18px 0}
+  .wall.ok{border-left-color:var(--good)}
+  .wall h3{margin:0 0 .5em}
+  .wall .err{font-family:var(--mono);font-size:.82rem;color:var(--bad);
+             background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+             padding:8px 12px;margin:10px 0;overflow-x:auto;white-space:pre}
+  .wall .fix{color:var(--good);font-weight:600}
+  .note{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);
+        border-radius:8px;padding:12px 18px;margin:18px 0;color:var(--dim);font-size:.92rem}
+  .note b{color:var(--txt)}
+  ol.lessons li{margin:.7em 0}
+  .toc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 22px;margin:26px 0}
+  .toc b{display:block;margin-bottom:6px}
+  .toc a{display:inline-block;margin-right:16px;color:var(--dim);font-size:.9rem}
+  .toc a:hover{color:var(--acc)}
+  footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);
+         color:var(--dim);font-size:.85rem}
+  .dim{color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <h1>Qwen4-35B-A3B on two Tesla P100s ⚡</h1>
+  <p class="sub">How a 2016 GPU stack from a scrap-yard workstation learned to speak a
+  December-2026 Mixture-of-Experts model — and why it now decodes
+  <b>faster than the model it replaced</b>. The full port post-mortem: five walls,
+  four fixes, all the arithmetic.</p>
+  <div class="badges">
+    <span class="badge">model <b>Qwen4-35B-A3B · UD-Q4_K_XL · 33.8 GB</b></span>
+    <span class="badge">gpu <b>2× Tesla P100 16 GB · sm_60 · 251 GB RAM</b></span>
+    <span class="badge">engine <b>Scream-P100 strata-split (bespoke CUDA)</b></span>
+    <span class="badge">decode <b>52 tok/s</b></span>
+    <span class="badge">date <b>2026-12-06 → 07 · one very long night</b></span>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n">52.3</div><div class="l">tok/s decode (batch 1, no MTP)</div></div>
+    <div class="stat"><div class="n">337</div><div class="l">tok/s prefill, cold 103k prompt</div></div>
+    <div class="stat"><div class="n">~170 s</div><div class="l">cold boot → API ready</div></div>
+    <div class="stat"><div class="n">262 144</div><div class="l">context tokens (native: 1 M)</div></div>
+    <div class="stat"><div class="n">12 GiB</div><div class="l">pinned expert RAM (vs ~70 for Flash-Next)</div></div>
+  </div>
+</div>
+
+<div class="toc"><b>Jump to</b>
+  <a href="#why">Why it's hard</a>
+  <a href="#port">The port</a>
+  <a href="#walls">The five walls</a>
+  <a href="#firstlight">First light</a>
+  <a href="#infra">Swap infra</a>
+  <a href="#notes">P100 field notes</a>
+  <a href="#next">What's next</a>
+</div>
+
+<h2 id="why">1 · Why this is hard (and interesting)</h2>
+<p>The P100 is compute capability 6.0. Between the model's release and this card, the
+ecosystem quietly assumed shared-memory opt-in above 48 KB (CC ≥ 7.0 only), bf16/fp8
+paths, peer access, and CUDA ≥ 13 toolchains — which <em>dropped sm_60 entirely</em>.
+You must build with CUDA 12.x, forever.</p>
+<p>Qwen4-35B-A3B is a 256-expert MoE (top-8 → ~3 B active) with a genuinely exotic mix:
+<b>Gated Delta Net linear attention</b> on most layers, full attention every 4th layer
+with a QSA indexer (4 heads, key 128, top-k 2048), hyper-connections, and PLE
+(per-layer token embeddings, ~160 M rows across 16 heads). Its 33.8 GB of weights
+exceed what two P100s hold, so the engine splits layers across both cards <em>and</em>
+streams the rest of the experts from pinned host RAM, ranked by an offline routing profile.</p>
+<p>The production engine had exactly two baked geometries (Qwen3.8-27B dense,
+Flash-Next) and the card count is compile-time — a previous single-card experiment
+failed to build and was abandoned. A third model meant a new geometry profile…
+and then, one wall at a time.</p>
+
+<h2 id="port">2 · The port: <code>FNX_MODEL=q4</code></h2>
+<p>Geometry is compile-time constants at the top of <code>engine/src/model.hpp</code>.
+The q4 profile bakes:</p>
+<table>
+<tr><th>Constant</th><th>Flash-Next</th><th>Qwen4-35B-A3B</th></tr>
+<tr><td><code>N</code> (embedding)</td><td class="num">2560</td><td class="num"><b>2048</b></td></tr>
+<tr><td><code>NL</code> (layers)</td><td class="num">48</td><td class="num"><b>40</b> (+1 MTP draft)</td></tr>
+<tr><td>experts / top-k</td><td class="num">512 / 10</td><td class="num"><b>256 / 8</b></td></tr>
+<tr><td>expert FF</td><td class="num">640</td><td class="num"><b>512</b></td></tr>
+<tr><td>PLE</td><td class="num">16 × 160 = 2560</td><td class="num"><b>16 × 128 = 2048</b> ✓</td></tr>
+<tr><td>attn heads (per card)</td><td class="num">24</td><td class="num"><b>16</b></td></tr>
+<tr><td>native context</td><td class="num">1 M</td><td class="num">1 M (profile caps 262 144)</td></tr>
+</table>
+<p>The satisfying part: the PLE gather asserts <code>PLE_HEADS * PLE_DIM == N</code> —
+16 × 128 = 2048 tiles <em>exactly</em>, and the GGUF's 16-entry head-offset/vocab arrays
+line up with the existing gather loop. The QSA indexer geometry is <em>identical</em> to
+Flash-Next's, so those kernels port untouched. First patch: ~181 insertions across
+11 files. The P100-tuned attention kernels are <b>stubbed off</b> for this trial
+(generic tile path) — which makes the speed numbers below conservative.</p>
+
+<h2 id="walls">3 · The five walls</h2>
+
+<div class="wall ok">
+  <h3>Wall 0 — “it compiles” ✓</h3>
+  <p>New geometry profile + static asserts. <code>CUDA=/usr/local/cuda-12.6 MODEL=q4 JOBS=8 bash build.sh</code>
+  (~20 min cold; incremental relinks 15–60 s).</p>
+</div>
+
+<div class="wall">
+  <h3>Wall 1 — <code>cudaSetDevice: out of memory</code> <span class="dim">(not a bug!)</span></h3>
+  <div class="err">sfnx: failed: card 0: cudaSetDevice: out of memory</div>
+  <p>The production engine was already holding <b>15.9/16 GB of both cards</b>. No room to
+  init a second engine's primary context — full stop. This “bug” motivated the whole
+  swap infrastructure: a <code>strata-q4.service</code> unit, a
+  <code>fanctld /model?set=fn|q4</code> endpoint, and ⚡/🧪 buttons on the lab dashboard.</p>
+</div>
+
+<div class="wall">
+  <h3>Wall 2 — <code>card 0: card 1 failed</code> <span class="dim">(the error that ate the error)</span></h3>
+  <div class="err">sfnx: failed: card 0: card 1 failed</div>
+  <p>Root cause was in the <em>reporting</em>: per-card staging threads store exceptions
+  in <code>errs[c]</code>; card 1's real failure called <code>st.abort("card 1 failed")</code>,
+  card 0's thread re-threw that placeholder, and the join loop threw at the <em>first</em>
+  non-empty slot — so the true message in <code>errs[1]</code> was silently discarded.</p>
+  <p><span class="fix">Fix #1 (the meta-fix):</span> concatenate <em>every</em> non-empty
+  <code>errs[c]</code> into the thrown message. One line of reporting hygiene, and the next
+  attempt immediately named the real culprit:</p>
+  <div class="err">card 1: blk.0.ffn_down_exps.weight: sliced by columns, which needs 32-value blocks, not 256</div>
+  <p class="dim">Lesson: when a distributed loader says “peer failed”, the peer's error is
+  almost always the interesting one — and almost always swallowed.</p>
+</div>
+
+<div class="wall">
+  <h3>Wall 3 — Q5_K super-blocks vs the 32-value slicing law</h3>
+  <p>The engine splits expert matrices <em>by columns</em> across the two cards, and the
+  column-slicer (<code>block32()</code>) accepted only quant types whose block is exactly
+  32 values. But unsloth quantized Qwen4's <code>ffn_down_exps</code> as <b>Q5_K</b> on
+  layers 0–15 — and Q5_K's block is a <b>256-value super-block</b> (176 B/row incl. scales).
+  <code>32 % 256 ≠ 0</code> → throw, on both cards.</p>
+  <p>The delicious detail: the per-card FF slice is 256 columns — <em>exactly one Q5_K
+  super-block</em> — and the compute side already supported Q5_K experts
+  (<code>vec_dot_q5_K_q8_1</code>, <code>moe_launch&lt;Q5_K&gt;</code> all existed).
+  The load-time gate was the lone gap.</p>
+  <p><span class="fix">Fix #2:</span> <code>block32()</code> now accepts any
+  <code>ti.block % 32 == 0</code> and slices <em>whole super-blocks</em> (scales ride
+  inside). For <code>sb == 1</code> every arithmetic is byte-identical — the Flash-Next
+  path is untouched.</p>
+</div>
+
+<div class="wall">
+  <h3>Wall 4 — <code>gdn_prompt: shared memory: invalid argument</code> <span class="dim">(Pascal says no)</span></h3>
+  <div class="err">fnx: warm: prompt path (1100 tokens) ...
+sfnx: failed: gdn_prompt: shared memory: invalid argument</div>
+  <p>The GDN (linear-attention) prompt kernel's sub-chunk path — <em>default-on</em> —
+  requests <b>74 372 B</b> of dynamic shared memory per block. A live device probe on the box:</p>
+  <div class="err">cudaDevAttrMaxSharedMemoryPerBlockOptin = 49152   (both P100s)</div>
+  <p>The 48 KB → 64 KB+ opt-in exists only from CC ≥ 7.0. On sm_60,
+  <code>cudaFuncSetAttribute</code> for more than 48 KB returns <code>invalid argument</code> —
+  there is nothing to opt into. Flash-Next never hits this because every production profile
+  sets <code>FNX_PF_GDN_CHUNK=0</code>; the q4 profile didn't, so the default bit it.</p>
+  <p><span class="fix">Fix #3:</span> probe the device's opt-in cap once; when it's below
+  the requirement, fall back to the row-by-row kernel path — the exact sequence production
+  runs on these same cards. Explicit <code>=1</code> on a too-small card now throws with
+  the required/cap sizes instead of a cryptic launch error.</p>
+</div>
+
+<div class="wall">
+  <h3>Wall 5 — <code>moe_down: shape or type does not fit the units</code> <span class="dim">(one more 32-vs-256)</span></h3>
+  <div class="err">fnx: warm: verify windows ...
+sfnx: failed: moe_down: shape or type does not fit the units</div>
+  <p>The batched MoE decode kernel's guard: <code>unit_ok&lt;Q5_K&gt;(DN_U=32)</code> with
+  <code>unit_ok(type,U) = U % qk == 0</code>. For Q5_K, <code>qk = QK_K = 256</code> →
+  <code>32 % 256 ≠ 0</code> → throw. And it's not just a bad guard: a 32-value dot unit
+  isn't <em>addressable</em> for Q5_K — the mmvq contract dots whole blocks only (16 calls
+  × 16 values = 256 exactly).</p>
+  <p><span class="fix">Fix #4:</span> decouple the dot unit from the 32-value
+  h-quantization block: <code>dn_unit_of&lt;TA&gt;() = max(qk, DN_U)</code>, threads-per-row
+  and reductions computed from it. For every <code>qk = 32</code> type → bit-identical to
+  before (Flash-Next unchanged). For Q5_K, one thread does the full 16-call block dot —
+  same partial sums, deterministic.</p>
+</div>
+
+<h2 id="firstlight">4 · First light</h2>
+<p>After Fix #4, a detached live-test script swapped brains and watched:</p>
+<pre><code>=== swap to q4 04:52:30
+API up after 170s
+{"id": "qwen4-35b-a3b-ud-q4_k_xl", "status": {"value": "loaded"}, "meta": {"n_ctx": 262144}}
+RESULT: q4 HEALTHY, left running for the user</code></pre>
+<p>Boot log highlights (same engine, same cards, <em>cold</em> disk):</p>
+<pre><code>fnx: weights read in 33.2 s (18.1 GB from disk at 0.54 GB/s), placed in 34.8 s
+fnx: 5186 of 10240 routed experts (12.0 GiB) in RAM, ranked by q4-routes.bin
+fnx: 4094 experts (7.4 GiB) permanent in VRAM, 960 (2.0 GiB) dynamic
+fnx: per_layer_token_embd.weight (10986 MiB) copied into RAM
+fnx: K/V pool: 2446 own pages (469 632 positions), up to 2499 by lending
+fnx: gdn_prompt: sub-chunk wants 74372 B, device caps at 49152: row by row
+fnx: warm: prompt path done          ← first real inference the port ever ran</code></pre>
+<table>
+<tr><th>Metric</th><th>Qwen4-35B-A3B (port)</th><th>Flash-Next (previous resident)</th></tr>
+<tr><td>decode</td><td class="num"><b>49–54 tok/s</b></td><td class="num">36–46 tok/s solo</td></tr>
+<tr><td>prefill, cold 103k prompt</td><td class="num"><b>337 tok/s</b></td><td class="num">—</td></tr>
+<tr><td>cold boot → API ready</td><td class="num">~170 s</td><td class="num">~2.5 min</td></tr>
+<tr><td>context</td><td class="num">262 144</td><td class="num">524 288</td></tr>
+<tr><td>expert RAM residency</td><td class="num"><b>12.0 GiB</b></td><td class="num">~70 GiB</td></tr>
+</table>
+<div class="note"><b>Honest caveats:</b> the P100-tuned attention kernels are stubbed off
+for this build (generic tiles); MTP speculative decoding is off — 52 tok/s is the raw
+number; the weights are stock (non-abliterated), so expect refusals where the abliterated
+Flash-Next wouldn't refuse; and nobody has sat down for a scored side-by-side yet.
+The port was validated the hard way — by serving real agent traffic, including its own
+operator's session.</div>
+
+<h2 id="infra">5 · The swap infrastructure</h2>
+<p>Two engines can't share 32 GB of VRAM, so “switching models” became a first-class
+operation:</p>
+<ul>
+  <li><b><code>strata-q4.service</code></b> — systemd unit for the ported engine (own profile, own logs, port 8080).</li>
+  <li><b><code>fanctld /model?set=fn|q4</code></b> — tiny root-daemon endpoint: stop the other unit, start the chosen one.</li>
+  <li><b>Lab dashboard</b> — an “LLM brain” card with ⚡ Flash-Next / 🧪 Qwen4 buttons; the active brain gets the accent border.</li>
+  <li><b>Dual-engine metrics</b> — the dash collector parses <em>both</em> engine logs, tags records with <code>eng</code>, and charts whichever engine is active. Switch brains; the speed dashboard follows within a minute.</li>
+</ul>
+<p>The whole trial is reversible by design: production config, binary and shards are never
+touched; <code>rm -rf</code> the q4 folder and checkout and it's like it never happened.</p>
+
+<h2 id="notes">6 · P100 / sm_60 field notes <span class="dim">(the reusable part)</span></h2>
+<ol class="lessons">
+  <li><b>No smem opt-in above 48 KB.</b> Kernels wanting 64 KB+ dynamic shared memory need a runtime device-cap probe and a fallback. The failure mode is cryptic; probe <code>cudaDevAttrMaxSharedMemoryPerBlockOptin</code> and branch.</li>
+  <li><b>CUDA 13 dropped sm_60.</b> Build with 12.x, forever.</li>
+  <li><b>No PCIe peer access</b> on this pair — card-to-card exchange goes through page-locked host memory (<code>HOSTRING</code>).</li>
+  <li><b>Q5_K/Q6_K are super-block quants</b> (256 values). Any loader assuming “block == 32 values” rejects them — move <em>whole super-blocks</em>, don't re-quantize. Check <code>type_traits&lt;t&gt;::qk</code> before writing unit guards.</li>
+  <li><b>Fix error reporting before debugging distributed loaders.</b> The highest-leverage change of the whole port was making the join loop print every card's error instead of the first one's placeholder.</li>
+  <li><b>Batching scales terribly on expert-streaming engines.</b> Measured here: batch 2 halves per-stream speed, aggregate flat (expert-cache thrash over PCIe). Batch 1 is the interactive sweet spot.</li>
+  <li><b>A 3 B-active MoE is the right shape for old GPUs.</b> 33.8 GB of weights, most experts streamed from cheap pinned RAM, ~52 tok/s on two 2016 cards — the architecture did more than any kernel tweak.</li>
+</ol>
+
+<h2 id="next">7 · What's next</h2>
+<ul>
+  <li><b>MTP drafter</b> — the Q8_0 nextn file is downloaded; wiring <code>--mtp</code> + <code>--spec</code> into the q4 profile is next (draft layer blk.40 currently unloaded by design).</li>
+  <li><b>Tuned attention</b> — port the <code>p100_attn</code> sm_60 kernels to q4's head geometry.</li>
+  <li><b>Abliterated Qwen4</b> — community Heretic/abliterated re-shards exist in the same folder layout; drop-in replaceable.</li>
+  <li><b>Honest A/B</b> — same prompts through both brains, scored by a human who cares.</li>
+</ul>
+
+<footer>
+  Built 2026-12-06 → 07 by a Hermes agent and its operator, on hardware most people had
+  written off. The P100s disagree. ·
+  Source &amp; deep-dive notes: <a href="https://github.com">see repo README</a>
+</footer>
+
+</div>
+</body>
+</html>
