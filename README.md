@@ -192,7 +192,16 @@ The four source fixes live in `engine/src/model.cpp` (error join + `block32` sup
 
 ---
 
-## 8. What's next
+## 8. Related work — the ecosystem this stands on
+
+This port did not happen in a vacuum; several P100-enthusiast projects converge on the same question:
+
+- **[Niko1221/Strata](https://github.com/Niko1221/Strata)** — the upstream engine; v0.2.25 carries official Qwen4 support (PRs #7774, #7782, #7783, #7786).
+- **[Megla123/Scream-P100](https://github.com/Megla123/Scream-P100)** — the P100-specialized multi-card lineage this port lives on (`strata-split`, HOSTRING, expert streaming, the two baked geometries we added a third to).
+- **[zzzprojectpage/P100-Strata-Special-Kernels](https://github.com/zzzprojectpage/P100-Strata-Special-Kernels)** — an independent, thoroughly documented Qwen4-on-P100 port on upstream Strata v0.2.25: full custom sm_60 kernel stack (XMAD dp4a, HFMA2 prefill GEMM, grouped-MoE experts, warp router) plus the **DFlash2** drafter, running on a **single** P100 at ~100–131 tok/s decode and ~1,100 tok/s prefill, everything parity-verified bit-exact. Their report doubles as our performance target: it shows the ceiling that tuned kernels (which our trial stubs off) can pull from Pascal.
+- **The llama.cpp lineage** — [Kmic-68/llama.cpp `p100-optimizations`](https://github.com/kmic-68/llama.cpp) and its derivatives (long-context attention, pinned-host experts): same mission, different engine family — llama.cpp already speaks `qwen4exp` natively.
+
+## 9. What's next
 
 - **MTP drafter** — the Q8_0 nextn file is downloaded; wiring `--mtp` + `--spec` into the q4 profile is the next experiment (the draft layer blk.40 is currently unloaded by design).
 - **Tuned attention** — port the `p100_attn` sm_60 kernels to q4's head geometry (currently on generic tiles).

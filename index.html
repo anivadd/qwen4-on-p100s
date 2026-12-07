@@ -91,6 +91,7 @@
   <a href="#firstlight">First light</a>
   <a href="#infra">Swap infra</a>
   <a href="#notes">P100 field notes</a>
+  <a href="#related">Related work</a>
   <a href="#next">What's next</a>
 </div>
 
@@ -264,7 +265,15 @@ touched; <code>rm -rf</code> the q4 folder and checkout and it's like it never h
   <li><b>A 3 B-active MoE is the right shape for old GPUs.</b> 33.8 GB of weights, most experts streamed from cheap pinned RAM, ~52 tok/s on two 2016 cards — the architecture did more than any kernel tweak.</li>
 </ol>
 
-<h2 id="next">7 · What's next</h2>
+<h2 id="related">7 · Related work — the ecosystem</h2>
+<ul>
+  <li><a href="https://github.com/Niko1221/Strata">Niko1221/Strata</a> — upstream engine; v0.2.25 carries official Qwen4 support (PRs #7774/7782/7783/7786).</li>
+  <li><a href="https://github.com/Megla123/Scream-P100">Megla123/Scream-P100</a> — the P100-specialized multi-card lineage this port lives on.</li>
+  <li><a href="https://github.com/zzzprojectpage/P100-Strata-Special-Kernels">zzzprojectpage/P100-Strata-Special-Kernels</a> — an independent Qwen4-on-P100 port on upstream v0.2.25: full custom sm_60 kernel stack + the DFlash2 drafter, on a <em>single</em> P100 at ~100–131 tok/s decode, ~1,100 tok/s prefill, bit-exact parity verified. Their report is our performance target — it shows what tuned kernels (which this trial stubs off) can pull from Pascal.</li>
+  <li><a href="https://github.com/kmic-68/llama.cpp">Kmic-68/llama.cpp (p100-optimizations)</a> — the llama.cpp side of the same mission; llama.cpp speaks <code>qwen4exp</code> natively.</li>
+</ul>
+
+<h2 id="next">8 · What's next</h2>
 <ul>
   <li><b>MTP drafter</b> — the Q8_0 nextn file is downloaded; wiring <code>--mtp</code> + <code>--spec</code> into the q4 profile is next (draft layer blk.40 currently unloaded by design).</li>
   <li><b>Tuned attention</b> — port the <code>p100_attn</code> sm_60 kernels to q4's head geometry.</li>
