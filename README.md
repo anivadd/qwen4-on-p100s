@@ -201,11 +201,25 @@ This port did not happen in a vacuum; several P100-enthusiast projects converge 
 - **[zzzprojectpage/P100-Strata-Special-Kernels](https://github.com/zzzprojectpage/P100-Strata-Special-Kernels)** — an independent, thoroughly documented Qwen4-on-P100 port on upstream Strata v0.2.25: full custom sm_60 kernel stack (XMAD dp4a, HFMA2 prefill GEMM, grouped-MoE experts, warp router) plus the **DFlash2** drafter, running on a **single** P100 at ~100–131 tok/s decode and ~1,100 tok/s prefill, everything parity-verified bit-exact. Their report doubles as our performance target: it shows the ceiling that tuned kernels (which our trial stubs off) can pull from Pascal.
 - **The llama.cpp lineage** — [Kmic-68/llama.cpp `p100-optimizations`](https://github.com/kmic-68/llama.cpp) and its derivatives (long-context attention, pinned-host experts): same mission, different engine family — llama.cpp already speaks `qwen4exp` natively.
 
-## 9. What's next
+## 9. What's next (updated 2026-12-11)
 
-- **MTP drafter** — the Q8_0 nextn file is downloaded; wiring `--mtp` + `--spec` into the q4 profile is the next experiment (the draft layer blk.40 is currently unloaded by design).
-- **Tuned attention** — port the `p100_attn` sm_60 kernels to q4's head geometry (currently on generic tiles).
-- **Abliterated Qwen4** — community Heretic/abliterated re-shards exist; the folder layout the engine eats, drop-in replaceable.
+Closed since the post-mortem:
+
+- **MTP drafter** — wired and live on the daily-driver model: ~90 % draft acceptance
+  solo (167/182 in a Dec-11 probe). It is suppressed by design when a second chat
+  joins the batch — the 0/0 draft rows in the batch-mode tables are that, not a bug.
+- **Abliterated Qwen4** — SC117 `UD-Q6_K_XL` has been the resident brain since
+  December 8: ΔPPL ≤ +0.25 % vs official, 0/20 hard refusals on EN probes. It came
+  in through a wall this post-mortem never met — the **PLE type gate**: the engine
+  accepts only IQ4_NL/Q8_0 for the 20.5 B-row per-layer PLE table, and re-shards
+  shipping a Q5_1 table die at boot. Quant matrix + verification recipe:
+  [docs/benchmarks.md](docs/benchmarks.md).
+
+Still open:
+
+- **Tuned attention** — port the `p100_attn` sm_60 kernels to q4's head geometry
+  (the trial runs generic tiles). The biggest remaining lever toward the related
+  work's single-P100 ceiling.
 - **Honest A/B** — same prompts through both brains, scored by a human who cares.
 
 ---
@@ -218,6 +232,34 @@ Qwen4 now decodes at **156 tok/s** and reads 36k context at **1,878 tok/s** on t
 cards — matching or beating the author's headline numbers — and four parallel Q4 chats
 at batch 4 aggregate **156 tok/s**. Full tables, concurrency probes and reproduction
 notes: [docs/benchmarks.md](docs/benchmarks.md).
+
+---
+
+## Epilogue II: the daily driver (2026-12-08 → 11)
+
+The post-mortem's subject stopped being what runs day-to-day three days after the
+upstream migration. The resident brain is now a community abliterated re-shard —
+SC117 `Qwen4-35B-A3B-abliterated-UD-GGUF UD-Q6_K_XL` — tensor-transplanted from the
+official Qwen4 GGUF (78 refusal-direction tensors in layers 8–33; the rest
+byte-identical; the MTP draft layer synced to the official Dec-7 build). The swap met
+a wall the port never did: the **PLE type gate**. The engine streams its 20.5 B-row
+per-layer n-gram embedding table from SSD at boot and accepts only IQ4_NL or Q8_0 for
+it — two popular abliterated tiers (Q5_1 PLE tables) die at boot with a single
+unhelpful log line. Q6_K_XL ships Q8_0: it booted in 54 s on a warm page cache, and
+quality held — ΔPPL ≤ +0.25 % vs official, 0/20 hard refusals on EN probes.
+
+The same swap closed the MTP item above: the official draft-layer graft lands at
+~90 % acceptance solo — 167/182 drafts accepted in a Dec-11 probe, decode measured
+at **166.5 tok/s** on the live engine. The box settled into a two-chat standing
+config (`--batch 2`: ~74 + ~70 tok/s per chat, aggregate ~145), with MTP drafting
+suppressed by design once the second chat joins — which also explains the 0/0 draft
+rows in the batch-mode tables. Failed boots now roll themselves back within ~7
+minutes through a detached self-healing swap script (back up the profile, restart,
+poll for the model id, restore on timeout) — because the swap happens while the
+assistant's own inference lives on the same endpoint.
+
+Headline numbers as of 2026-12-11: **166 tok/s decode, 92 % MTP acceptance, one
+button**. The P100s continue to disagree.
 
 ---
 

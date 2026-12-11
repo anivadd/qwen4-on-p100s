@@ -73,7 +73,7 @@
     <span class="badge">gpu <b>2× Tesla P100 16 GB · sm_60 · 251 GB RAM</b></span>
     <span class="badge">engine <b>Scream-P100 strata-split (bespoke CUDA)</b></span>
     <span class="badge">decode <b>52 tok/s</b></span>
-    <span class="badge">date <b>2026-12-06 → 07 · one very long night</b></span>
+    <span class="badge">date <b>2026-12-06 → 11 · post-mortem + daily driver</b></span>
   </div>
   <div class="stats">
     <div class="stat"><div class="n">52.3</div><div class="l">tok/s decode (batch 1, no MTP)</div></div>
@@ -81,6 +81,7 @@
     <div class="stat"><div class="n">~170 s</div><div class="l">cold boot → API ready</div></div>
     <div class="stat"><div class="n">262 144</div><div class="l">context tokens (native: 1 M)</div></div>
     <div class="stat"><div class="n">12 GiB</div><div class="l">pinned expert RAM (vs ~70 for Flash-Next)</div></div>
+    <div class="stat"><div class="n">166.5</div><div class="l">tok/s decode — daily-driver build, Dec 11 (MTP on, 92 % acceptance)</div></div>
   </div>
 </div>
 
@@ -93,6 +94,8 @@
   <a href="#notes">P100 field notes</a>
   <a href="#related">Related work</a>
   <a href="#next">What's next</a>
+  <a href="#epilogue">Epilogue</a>
+  <a href="#epilogue2">Daily driver</a>
 </div>
 
 <h2 id="why">1 · Why this is hard (and interesting)</h2>
@@ -273,13 +276,45 @@ touched; <code>rm -rf</code> the q4 folder and checkout and it's like it never h
   <li><a href="https://github.com/kmic-68/llama.cpp">Kmic-68/llama.cpp (p100-optimizations)</a> — the llama.cpp side of the same mission; llama.cpp speaks <code>qwen4exp</code> natively.</li>
 </ul>
 
-<h2 id="next">8 · What's next</h2>
+<h2 id="next">8 · What's next <span class="dim">(updated 2026-12-11)</span></h2>
+<p><b>Closed since the post-mortem:</b></p>
 <ul>
-  <li><b>MTP drafter</b> — the Q8_0 nextn file is downloaded; wiring <code>--mtp</code> + <code>--spec</code> into the q4 profile is next (draft layer blk.40 currently unloaded by design).</li>
-  <li><b>Tuned attention</b> — port the <code>p100_attn</code> sm_60 kernels to q4's head geometry.</li>
-  <li><b>Abliterated Qwen4</b> — community Heretic/abliterated re-shards exist in the same folder layout; drop-in replaceable.</li>
+  <li><b>MTP drafter</b> — wired and live on the daily-driver model: ~90 % draft acceptance solo (167/182 in a Dec-11 probe). Suppressed by design when a second chat joins the batch — the 0/0 draft rows in the batch-mode tables are that, not a bug.</li>
+  <li><b>Abliterated Qwen4</b> — SC117 <code>UD-Q6_K_XL</code> has been the resident brain since December 8: ΔPPL ≤ +0.25 % vs official, 0/20 hard refusals on EN probes. It arrived through a wall this post-mortem never met — the <b>PLE type gate</b>: the engine accepts only IQ4_NL/Q8_0 for the 20.5 B-row per-layer PLE table, and re-shards shipping a Q5_1 table die at boot. Quant matrix + verification recipe in the repo's <code>docs/benchmarks.md</code>.</li>
+</ul>
+<p><b>Still open:</b></p>
+<ul>
+  <li><b>Tuned attention</b> — port the <code>p100_attn</code> sm_60 kernels to q4's head geometry (the trial runs generic tiles). The biggest remaining lever.</li>
   <li><b>Honest A/B</b> — same prompts through both brains, scored by a human who cares.</li>
 </ul>
+
+<h2 id="epilogue">9 · Epilogue: the upstream plot twist (same day)</h2>
+<p>Scream-P100 shipped native Qwen4 support while we were porting it by hand. We migrated
+both brains onto the upstream build (<code>30b2b8e</code>) and re-ran the repo's own bench:
+Qwen4 now decodes at <b>156 tok/s</b> and reads 36k context at <b>1,878 tok/s</b> on these
+cards — matching or beating the author's headline numbers — and four parallel Q4 chats at
+batch 4 aggregate <b>156 tok/s</b>. Full tables, concurrency probes and reproduction notes
+live in the repo's <code>docs/benchmarks.md</code>.</p>
+
+<h2 id="epilogue2">10 · Epilogue II: the daily driver (2026-12-08 → 11)</h2>
+<p>The post-mortem's subject stopped being what runs day-to-day three days after the
+upstream migration. The resident brain is now a community abliterated re-shard — SC117
+<code>Qwen4-35B-A3B-abliterated-UD-GGUF UD-Q6_K_XL</code> — tensor-transplanted from the
+official Qwen4 GGUF (78 refusal-direction tensors in layers 8–33; the rest byte-identical).
+The swap met a wall the port never did: the <b>PLE type gate</b> — the engine streams its
+20.5 B-row per-layer n-gram embedding table from SSD at boot and accepts only IQ4_NL or
+Q8_0 for it; two popular abliterated tiers die at boot with a single unhelpful log line.
+Q6_K_XL ships Q8_0: it booted in 54 s on a warm page cache, ΔPPL ≤ +0.25 % vs official,
+0/20 hard refusals on EN probes.</p>
+<p>The same swap closed the MTP item: the official draft-layer graft lands at ~90 %
+acceptance solo — 167/182 drafts accepted in a Dec-11 probe, decode measured at
+<b>166.5 tok/s</b> on the live engine. The box settled into a two-chat standing config
+(<code>--batch 2</code>: ~74 + ~70 tok/s per chat), with MTP drafting suppressed by design
+once the second chat joins. Failed boots roll themselves back within ~7 minutes through a
+detached self-healing swap script — because the swap happens while the assistant's own
+inference lives on the same endpoint.</p>
+<p>Headline numbers as of 2026-12-11: <b>166 tok/s decode, 92 % MTP acceptance, one
+button</b>. The P100s continue to disagree.</p>
 
 <footer>
   Built 2026-12-06 → 07 by a Hermes agent and its operator, on hardware most people had

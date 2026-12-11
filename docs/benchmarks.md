@@ -74,6 +74,46 @@ passing through the engine under test; the per-stream figures are clean.
    the expert-RAM ranking before timing out) — suspected KV/verify-lane arena pressure;
    not pursued, since batch 4 is a Q4 strategy on this box.
 
+## Update 2026-12-11 — the daily driver (abliterated UD-Q6_K_XL)
+
+The resident brain is no longer the stock UD-Q4_K_XL of the tables above: since
+December 8 the box runs **SC117/Qwen4-35B-A3B-abliterated-UD-GGUF `UD-Q6_K_XL`** —
+a tensor-transplanted abliteration of the official Qwen4 GGUF (78 refusal-direction
+tensors in layers 8–33 swapped; everything else byte-identical; the MTP draft layer
+`blk.40.*` synced to the official Dec-7 build).
+
+Fresh probe against the live engine, 2026-12-11 (single request, solo, MTP on):
+
+| probe | result |
+|---|---|
+| decode | **166.5 tok/s** (232 tokens) |
+| MTP draft acceptance | **167/182 = 91.7 %** |
+| boot → serving (warm page cache) | 54 s (swap day, Dec 8) |
+| quality vs official | ΔPPL ≤ +0.25 %, hard refusals 0/20 EN probes |
+
+The standing two-chat config (`--batch 2`) measures ~74 + ~70 tok/s (aggregate
+~145) vs ~133 solo. **MTP drafting is suppressed when a second chat joins** — this
+resolves finding 3 above: the 0/0 draft rows in the batch>1 tables are that
+suppression, not a reporting gap.
+
+### The PLE type gate (the wall the post-mortem never met)
+
+At boot the engine streams the 20.5 B-row per-layer n-gram PLE table from SSD and
+accepts `per_layer_token_embd.weight` in **IQ4_NL or Q8_0 only**. Any other quant
+for that single tensor is a hard boot death — one unhelpful log line — even when
+every `qwen4exp.*` geometry KV passes validation:
+
+| re-shard tier | PLE table type | verdict |
+|---|---|---|
+| official Q4_K_M / Q4_K_XL (unsloth) | IQ4_NL | ✓ |
+| SC117 Q6_K_XL / Q8_K_XL | Q8_0 | ✓ — the live daily driver |
+| SC117 Q5_K_XL | Q5_1 | ✗ boot death |
+| AtomicChat AD-Q5_K_M | Q5_1-class | ✗ boot death |
+
+Check shard-2's PLE dtype **before** downloading: parse with GGUFReader and decode
+the dtype int with the engine's own `gguf.hpp` enum (T_Q8_0=8, T_Q6_K=14,
+T_IQ4_NL=20 in this codebase — it does not match upstream llama.cpp numbering).
+
 ## Reproducing
 
 ```bash
