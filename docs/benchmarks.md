@@ -13,6 +13,8 @@ read, a medium ladder) plus a custom parallel probe, on:
 
 "ours" below = the upstream author's published reference row; "yours" = our box.
 
+![Benchmarks, charted](benchmarks-chart.svg)
+
 ## Flash-Next (matches the author's q4_k_xl row within a few %)
 
 | test | this box | author's row |

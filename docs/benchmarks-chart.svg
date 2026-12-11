@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1150" viewBox="0 0 920 1150" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<rect x="0.5" y="0.5" width="919.0" height="1149.0" rx="14" fill="#0d1117" stroke="#2d333b" stroke-width="1"/>
+<text x="32" y="54" font-size="22" fill="#e6edf3" text-anchor="start" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Benchmarks, charted</text>
+<text x="32" y="76" font-size="12.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">2× Tesla P100 16 GB · upstream Scream-P100 build · data through 2026-12-11</text>
+<line x1="32" y1="92" x2="888" y2="92" stroke="#2d333b" stroke-width="1"/>
+<text x="32" y="124" font-size="15" fill="#e6edf3" text-anchor="start" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">1 · Every generation, measured — decode tok/s</text>
+<text x="32" y="142" font-size="11.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">one model family, three engine generations · higher is better</text>
+<rect x="125.0" y="272.1" width="150.0" height="47.9" rx="6" fill="#6e7681"/>
+<text x="200.0" y="260.05833333333334" font-size="20" fill="#6e7681" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">52.3</text>
+<text x="200.0" y="344" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">hand-ported q4</text>
+<text x="200.0" y="362" font-size="11" fill="#8b949e" text-anchor="middle" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">UD-Q4_K_XL · Dec 7</text>
+<text x="200.0" y="380" font-size="11" fill="#8b949e" text-anchor="middle" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">MTP: off</text>
+<rect x="385.0" y="177.0" width="150.0" height="143.0" rx="6" fill="#5ab0ff"/>
+<text x="460.0" y="165.0" font-size="20" fill="#5ab0ff" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">156</text>
+<text x="460.0" y="344" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">upstream q35</text>
+<text x="460.0" y="362" font-size="11" fill="#8b949e" text-anchor="middle" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">stock Q4_K_XL · Dec 7</text>
+<text x="460.0" y="380" font-size="11" fill="#d29922" text-anchor="middle" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">MTP: ~66 % (stock graft)</text>
+<rect x="645.0" y="167.4" width="150.0" height="152.6" rx="6" fill="#3fb950"/>
+<text x="720.0" y="155.375" font-size="20" fill="#3fb950" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">166.5</text>
+<text x="720.0" y="344" font-size="13" fill="#e6edf3" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">daily driver</text>
+<text x="720.0" y="362" font-size="11" fill="#8b949e" text-anchor="middle" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">abliterated Q6_K_XL · Dec 8–11</text>
+<text x="720.0" y="380" font-size="11" fill="#3fb950" text-anchor="middle" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">MTP: 91.7 % (167/182)</text>
+<line x1="60" y1="320" x2="860" y2="320" stroke="#2d333b" stroke-width="1"/>
+<text x="32" y="436" font-size="15" fill="#e6edf3" text-anchor="start" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">2 · Qwen4 vs Flash-Next — same bench, upstream build</text>
+<rect x="560.0" y="424.0" width="12.0" height="12.0" rx="3" fill="#d29922"/>
+<text x="578" y="434" font-size="11.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Flash-Next</text>
+<rect x="680.0" y="424.0" width="12.0" height="12.0" rx="3" fill="#5ab0ff"/>
+<text x="698" y="434" font-size="11.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Qwen4-35B-A3B</text>
+<text x="32" y="454" font-size="11.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">tok/s · “read” = prefill · linear scale, every value labelled</text>
+<text x="186" y="490" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">fresh answers</text>
+<rect x="200.0" y="474.0" width="15.2" height="13.0" rx="3" fill="#d29922"/>
+<rect x="200.0" y="490.0" width="48.0" height="13.0" rx="3" fill="#5ab0ff"/>
+<text x="223.21" y="485" font-size="10.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">49.4</text>
+<text x="256.0315789473684" y="501" font-size="10.5" fill="#e6edf3" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">156</text>
+<text x="186" y="534" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">edit py</text>
+<rect x="200.0" y="518.0" width="18.1" height="13.0" rx="3" fill="#d29922"/>
+<rect x="200.0" y="534.0" width="83.3" height="13.0" rx="3" fill="#5ab0ff"/>
+<text x="226.135" y="529" font-size="10.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">58.9</text>
+<text x="291.2547368421053" y="545" font-size="10.5" fill="#e6edf3" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">270.4</text>
+<text x="186" y="578" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">edit md</text>
+<rect x="200.0" y="562.0" width="17.7" height="13.0" rx="3" fill="#d29922"/>
+<rect x="200.0" y="578.0" width="87.9" height="13.0" rx="3" fill="#5ab0ff"/>
+<text x="225.73473684210526" y="573" font-size="10.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">57.6</text>
+<text x="295.87315789473683" y="589" font-size="10.5" fill="#e6edf3" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">285.4</text>
+<text x="186" y="622" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">36k read</text>
+<rect x="200.0" y="606.0" width="243.5" height="13.0" rx="3" fill="#d29922"/>
+<rect x="200.0" y="622.0" width="578.2" height="13.0" rx="3" fill="#5ab0ff"/>
+<text x="451.5447368421053" y="617" font-size="10.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">791</text>
+<text x="786.2263157894737" y="633" font-size="10.5" fill="#e6edf3" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">1878</text>
+<text x="186" y="666" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">36k write</text>
+<rect x="200.0" y="650.0" width="12.8" height="13.0" rx="3" fill="#d29922"/>
+<rect x="200.0" y="666.0" width="47.4" height="13.0" rx="3" fill="#5ab0ff"/>
+<text x="220.8084210526316" y="661" font-size="10.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">41.6</text>
+<text x="255.4157894736842" y="677" font-size="10.5" fill="#e6edf3" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">154</text>
+<text x="186" y="710" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">medium 72k</text>
+<rect x="200.0" y="694.0" width="247.2" height="13.0" rx="3" fill="#d29922"/>
+<rect x="200.0" y="710.0" width="541.0" height="13.0" rx="3" fill="#5ab0ff"/>
+<text x="455.2394736842105" y="705" font-size="10.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">803</text>
+<text x="748.9710526315789" y="721" font-size="10.5" fill="#e6edf3" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">1757</text>
+<text x="32" y="768" font-size="15" fill="#e6edf3" text-anchor="start" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">3 · Concurrency — aggregate tok/s with N parallel chats</text>
+<text x="32" y="786" font-size="11.5" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">N concurrent 128-token requests, temperature 0 · per-stream at Q4 batch 4 = 46–67 tok/s</text>
+<text x="186" y="824" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">FN · queued · N=2</text>
+<rect x="200.0" y="808.0" width="120.4" height="18.0" rx="4" fill="#d29922"/>
+<text x="328.44117647058823" y="822" font-size="11" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">35.0</text>
+<text x="186" y="864" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">FN · queued · N=4</text>
+<rect x="200.0" y="848.0" width="82.2" height="18.0" rx="4" fill="#d29922"/>
+<text x="290.24411764705883" y="862" font-size="11" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">23.9</text>
+<text x="186" y="904" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">FN · batch 2 · N=4</text>
+<rect x="200.0" y="888.0" width="130.1" height="18.0" rx="4" fill="#d29922"/>
+<text x="338.0764705882353" y="902" font-size="11" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">37.8</text>
+<text x="186" y="944" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">Q4 · queued · N=4</text>
+<rect x="200.0" y="928.0" width="399.9" height="18.0" rx="4" fill="#5ab0ff"/>
+<text x="607.864705882353" y="942" font-size="11" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">116.2</text>
+<text x="186" y="984" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">Q4 · batch 2 · N=4</text>
+<rect x="200.0" y="968.0" width="494.5" height="18.0" rx="4" fill="#5ab0ff"/>
+<text x="702.4970588235294" y="982" font-size="11" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">143.7</text>
+<text x="186" y="1024" font-size="12.5" fill="#e6edf3" text-anchor="end" font-weight="normal" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">Q4 · batch 4 · N=4</text>
+<rect x="200.0" y="1008.0" width="536.8" height="18.0" rx="4" fill="#3fb950"/>
+<text x="744.8235294117646" y="1022" font-size="11" fill="#e6edf3" text-anchor="start" font-weight="700" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace">156.0</text>
+<text x="32" y="1056" font-size="11.5" fill="#3fb950" text-anchor="start" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">green = the multi-user config: four chats at once — every one still faster than Flash-Next solo.</text>
+<line x1="32" y1="1074" x2="888" y2="1074" stroke="#2d333b" stroke-width="1"/>
+<text x="32" y="1090" font-size="11" fill="#8b949e" text-anchor="start" font-weight="normal" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Data: docs/benchmarks.md (this repo) · daily-driver probe 2026-12-11 · MTP acceptance = accepted drafts ÷ drafted</text>
+</svg>

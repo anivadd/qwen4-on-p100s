@@ -9,6 +9,8 @@
 
 This is the full post-mortem of the port: every wall, every root cause, every fix, with the arithmetic that mattered.
 
+![Benchmarks, charted](docs/benchmarks-chart.svg)
+
 ---
 
 ## 1. Why this is hard (and interesting)

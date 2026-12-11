@@ -93,6 +93,7 @@
   <a href="#infra">Swap infra</a>
   <a href="#notes">P100 field notes</a>
   <a href="#related">Related work</a>
+  <a href="#charts">Benchmarks charted</a>
   <a href="#next">What's next</a>
   <a href="#epilogue">Epilogue</a>
   <a href="#epilogue2">Daily driver</a>
@@ -276,7 +277,11 @@ touched; <code>rm -rf</code> the q4 folder and checkout and it's like it never h
   <li><a href="https://github.com/kmic-68/llama.cpp">Kmic-68/llama.cpp (p100-optimizations)</a> — the llama.cpp side of the same mission; llama.cpp speaks <code>qwen4exp</code> natively.</li>
 </ul>
 
-<h2 id="next">8 · What's next <span class="dim">(updated 2026-12-11)</span></h2>
+<h2 id="charts">8 · The benchmarks, charted</h2>
+<img src="docs/benchmarks-chart.svg" alt="Benchmark charts: decode tok/s per engine generation (52.3 to 166.5 with MTP acceptance rising to 91.7%), Qwen4 versus Flash-Next head-to-head on the same bench, and concurrency aggregate throughput" style="width:100%;max-width:920px;display:block;border:1px solid var(--line);border-radius:14px;margin:14px 0">
+<p class="dim" style="font-size:.9rem">Same numbers as <code>docs/benchmarks.md</code> — the whole story in three pictures.</p>
+
+<h2 id="next">9 · What's next <span class="dim">(updated 2026-12-11)</span></h2>
 <p><b>Closed since the post-mortem:</b></p>
 <ul>
   <li><b>MTP drafter</b> — wired and live on the daily-driver model: ~90 % draft acceptance solo (167/182 in a Dec-11 probe). Suppressed by design when a second chat joins the batch — the 0/0 draft rows in the batch-mode tables are that, not a bug.</li>
@@ -288,7 +293,7 @@ touched; <code>rm -rf</code> the q4 folder and checkout and it's like it never h
   <li><b>Honest A/B</b> — same prompts through both brains, scored by a human who cares.</li>
 </ul>
 
-<h2 id="epilogue">9 · Epilogue: the upstream plot twist (same day)</h2>
+<h2 id="epilogue">10 · Epilogue: the upstream plot twist (same day)</h2>
 <p>Scream-P100 shipped native Qwen4 support while we were porting it by hand. We migrated
 both brains onto the upstream build (<code>30b2b8e</code>) and re-ran the repo's own bench:
 Qwen4 now decodes at <b>156 tok/s</b> and reads 36k context at <b>1,878 tok/s</b> on these
@@ -296,7 +301,7 @@ cards — matching or beating the author's headline numbers — and four paralle
 batch 4 aggregate <b>156 tok/s</b>. Full tables, concurrency probes and reproduction notes
 live in the repo's <code>docs/benchmarks.md</code>.</p>
 
-<h2 id="epilogue2">10 · Epilogue II: the daily driver (2026-12-08 → 11)</h2>
+<h2 id="epilogue2">11 · Epilogue II: the daily driver (2026-12-08 → 11)</h2>
 <p>The post-mortem's subject stopped being what runs day-to-day three days after the
 upstream migration. The resident brain is now a community abliterated re-shard — SC117
 <code>Qwen4-35B-A3B-abliterated-UD-GGUF UD-Q6_K_XL</code> — tensor-transplanted from the
