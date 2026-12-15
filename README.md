@@ -203,7 +203,7 @@ This port did not happen in a vacuum; several P100-enthusiast projects converge 
 - **[zzzprojectpage/P100-Strata-Special-Kernels](https://github.com/zzzprojectpage/P100-Strata-Special-Kernels)** — an independent, thoroughly documented Qwen4-on-P100 port on upstream Strata v0.2.25: full custom sm_60 kernel stack (XMAD dp4a, HFMA2 prefill GEMM, grouped-MoE experts, warp router) plus the **DFlash2** drafter, running on a **single** P100 at ~100–131 tok/s decode and ~1,100 tok/s prefill, everything parity-verified bit-exact. Their report doubles as our performance target: it shows the ceiling that tuned kernels (which our trial stubs off) can pull from Pascal.
 - **The llama.cpp lineage** — [Kmic-68/llama.cpp `p100-optimizations`](https://github.com/kmic-68/llama.cpp) and its derivatives (long-context attention, pinned-host experts): same mission, different engine family — llama.cpp already speaks `qwen4exp` natively.
 
-## 9. What's next (updated 2026-12-11)
+## 9. What's next (updated 2026-12-12)
 
 Closed since the post-mortem:
 
@@ -216,6 +216,10 @@ Closed since the post-mortem:
   accepts only IQ4_NL/Q8_0 for the 20.5 B-row per-layer PLE table, and re-shards
   shipping a Q5_1 table die at boot. Quant matrix + verification recipe:
   [docs/benchmarks.md](docs/benchmarks.md).
+- **Multi-variant brains, one button** — three abliterated Qwen4 variants
+  (SC117 Q6, Unbound Q8, Unbound Q4_K_S) now swap on the lab dashboard in
+  132–162 s warm, with auto-rollback armed. The second family arrived through a
+  wall the PLE gate never did — the **mixed-quant stacking gate** (Epilogue III).
 
 Still open:
 
@@ -262,6 +266,32 @@ assistant's own inference lives on the same endpoint.
 
 Headline numbers as of 2026-12-11: **166 tok/s decode, 92 % MTP acceptance, one
 button**. The P100s continue to disagree.
+
+---
+
+## Epilogue III: three brains, one button (2026-12-12)
+
+The daily driver stopped being a single model. A second abliterated family —
+`nokeepai/Qwen4-35B-A3B-Unbound-GGUF` — arrived, and swapping it in met a wall
+the PLE gate never did: the engine stacks each MoE block's gate and up expert
+matrices into ONE buffer and throws when the two halves' quantization types
+differ (`…ffn_gate_exps.weight and …ffn_up_exps.weight do not stack`, no env
+escape). Community quants built for llama.cpp — which tolerates mixed types —
+mix freely; this engine does not. Measured on the Unbound ladder: **Q6_K and
+Q4_K_M mismatch in 10–11 of 41 blocks → dead at blk.0**; Q8_0, Q4_K_S and
+IQ4_XS are uniform across all 41 blocks → boot as shipped. The Q4 tiers also
+ship a Q5_0 PLE table (gate-fail) — fixed by hard-linking the stock Q8_0 PLE,
+which is byte-identical across tiers and models.
+
+Live set after the swap: **Unbound Q4_K_S** (20.2 GiB — every expert resident
+on-card, **0 of 10 240 streamed from RAM** — ~140–145 tok/s) and **Unbound
+Q8_0** (35.6 GiB, ~112 tok/s), both one dashboard button away from SC117 Q6
+(166 tok/s, 92 % MTP acceptance). The ranking is the lesson: **draft acceptance
+dominates effective speed more than VRAM fit does**. Swaps measure 132–162 s
+warm, auto-rollback still armed, and the dashboard now reports which variant is
+live. Every candidate tier is pre-verified before download — per-block expert
+type histogram, PLE dtype, MTP presence — so a dead tier is skipped, not
+discovered at boot.
 
 ---
 

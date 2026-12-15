@@ -73,7 +73,7 @@
     <span class="badge">gpu <b>2× Tesla P100 16 GB · sm_60 · 251 GB RAM</b></span>
     <span class="badge">engine <b>Scream-P100 strata-split (bespoke CUDA)</b></span>
     <span class="badge">decode <b>52 tok/s</b></span>
-    <span class="badge">date <b>2026-12-06 → 11 · post-mortem + daily driver</b></span>
+    <span class="badge">date <b>2026-12-06 → 12 · post-mortem + daily driver + three brains</b></span>
   </div>
   <div class="stats">
     <div class="stat"><div class="n">52.3</div><div class="l">tok/s decode (batch 1, no MTP)</div></div>
@@ -82,6 +82,7 @@
     <div class="stat"><div class="n">262 144</div><div class="l">context tokens (native: 1 M)</div></div>
     <div class="stat"><div class="n">12 GiB</div><div class="l">pinned expert RAM (vs ~70 for Flash-Next)</div></div>
     <div class="stat"><div class="n">166.5</div><div class="l">tok/s decode — daily-driver build, Dec 11 (MTP on, 92 % acceptance)</div></div>
+    <div class="stat"><div class="n">3 brains</div><div class="l">one button — variant swap 132–162 s warm, auto-rollback armed</div></div>
   </div>
 </div>
 
@@ -97,6 +98,7 @@
   <a href="#next">What's next</a>
   <a href="#epilogue">Epilogue</a>
   <a href="#epilogue2">Daily driver</a>
+  <a href="#epilogue3">Three brains</a>
 </div>
 
 <h2 id="why">1 · Why this is hard (and interesting)</h2>
@@ -281,11 +283,12 @@ touched; <code>rm -rf</code> the q4 folder and checkout and it's like it never h
 <img src="docs/benchmarks-chart.svg" alt="Benchmark charts: decode tok/s per engine generation (52.3 to 166.5 with MTP acceptance rising to 91.7%), Qwen4 versus Flash-Next head-to-head on the same bench, and concurrency aggregate throughput" style="width:100%;max-width:920px;display:block;border:1px solid var(--line);border-radius:14px;margin:14px 0">
 <p class="dim" style="font-size:.9rem">Same numbers as <code>docs/benchmarks.md</code> — the whole story in three pictures.</p>
 
-<h2 id="next">9 · What's next <span class="dim">(updated 2026-12-11)</span></h2>
+<h2 id="next">9 · What's next <span class="dim">(updated 2026-12-12)</span></h2>
 <p><b>Closed since the post-mortem:</b></p>
 <ul>
   <li><b>MTP drafter</b> — wired and live on the daily-driver model: ~90 % draft acceptance solo (167/182 in a Dec-11 probe). Suppressed by design when a second chat joins the batch — the 0/0 draft rows in the batch-mode tables are that, not a bug.</li>
   <li><b>Abliterated Qwen4</b> — SC117 <code>UD-Q6_K_XL</code> has been the resident brain since December 8: ΔPPL ≤ +0.25 % vs official, 0/20 hard refusals on EN probes. It arrived through a wall this post-mortem never met — the <b>PLE type gate</b>: the engine accepts only IQ4_NL/Q8_0 for the 20.5 B-row per-layer PLE table, and re-shards shipping a Q5_1 table die at boot. Quant matrix + verification recipe in the repo's <code>docs/benchmarks.md</code>.</li>
+  <li><b>Multi-variant brains, one button</b> — three abliterated Qwen4 variants (SC117 Q6, Unbound Q8, Unbound Q4_K_S) swap on the lab dashboard in 132–162 s warm, auto-rollback armed. The second family arrived through a wall the PLE gate never did — the <b>mixed-quant stacking gate</b> (Epilogue III).</li>
 </ul>
 <p><b>Still open:</b></p>
 <ul>
@@ -320,6 +323,27 @@ detached self-healing swap script — because the swap happens while the assista
 inference lives on the same endpoint.</p>
 <p>Headline numbers as of 2026-12-11: <b>166 tok/s decode, 92 % MTP acceptance, one
 button</b>. The P100s continue to disagree.</p>
+
+<h2 id="epilogue3">12 · Epilogue III: three brains, one button (2026-12-12)</h2>
+<p>The daily driver stopped being a single model. A second abliterated family —
+<code>nokeepai/Qwen4-35B-A3B-Unbound-GGUF</code> — arrived, and swapping it in met a
+wall the PLE gate never did: the engine stacks each MoE block's gate and up expert
+matrices into <em>ONE</em> buffer and throws when the two halves' quantization types
+differ (<code>…ffn_gate_exps.weight and …ffn_up_exps.weight do not stack</code>, no env
+escape). Community quants built for llama.cpp — which tolerates mixed types — mix
+freely; this engine does not. Measured on the Unbound ladder: <b>Q6_K and Q4_K_M
+mismatch in 10–11 of 41 blocks → dead at blk.0</b>; Q8_0, Q4_K_S and IQ4_XS are uniform
+across all 41 blocks → boot as shipped. The Q4 tiers also ship a Q5_0 PLE table
+(gate-fail) — fixed by hard-linking the stock Q8_0 PLE, byte-identical across tiers
+and models.</p>
+<p>Live set after the swap: <b>Unbound Q4_K_S</b> (20.2 GiB — every expert resident
+on-card, <b>0 of 10 240 streamed from RAM</b> — ~140–145 tok/s) and <b>Unbound
+Q8_0</b> (35.6 GiB, ~112 tok/s), both one dashboard button away from SC117 Q6
+(166 tok/s, 92 % MTP acceptance). The ranking is the lesson: <b>draft acceptance
+dominates effective speed more than VRAM fit does</b>. Swaps measure 132–162 s warm,
+auto-rollback still armed, and the dashboard reports which variant is live. Every
+candidate tier is pre-verified before download — per-block expert type histogram, PLE
+dtype, MTP presence — so a dead tier is skipped, not discovered at boot.</p>
 
 <footer>
   Built 2026-12-06 → 07 by a Hermes agent and its operator, on hardware most people had

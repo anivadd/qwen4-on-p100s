@@ -116,6 +116,48 @@ Check shard-2's PLE dtype **before** downloading: parse with GGUFReader and deco
 the dtype int with the engine's own `gguf.hpp` enum (T_Q8_0=8, T_Q6_K=14,
 T_IQ4_NL=20 in this codebase — it does not match upstream llama.cpp numbering).
 
+## Update 2026-12-12 — the Unbound ladder (second abliterated family)
+
+`nokeepai/Qwen4-35B-A3B-Unbound-GGUF` was tried across its quant ladder. Two
+engine gates decide what boots; both are measurable from the GGUF headers
+before any download:
+
+1. **PLE type gate** (as above) — shard-2's `per_layer_token_embd.weight` must
+   be IQ4_NL or Q8_0.
+2. **Mixed-quant stacking gate** (new) — the engine stacks each MoE block's
+   `ffn_gate_exps` + `ffn_up_exps` into ONE matrix and throws when the pair's
+   quantization types differ (`… do not stack`, model.cpp, no env escape).
+   llama.cpp tolerates mixed types; this engine does not. A whole-shard dtype
+   histogram can hide the mismatch — only a per-block gate/up grouping exposes
+   it.
+
+| tier | gate/up types | PLE table | verdict |
+|---|---|---|---|
+| Q6_K | mixed (10+ mismatched blocks, e.g. gate Q6_K / up Q8_0) | Q8_0 | ✗ dead at blk.0 |
+| Q4_K_M | mixed (11 mismatched blocks, gate Q4_K / up Q6_K) | Q5_0 | ✗ dead twice over |
+| Q3_K_M | mixed | — | ✗ dead |
+| Q8_0 | uniform 41/41 | Q8_0 | ✓ boots as shipped |
+| Q4_K_S | uniform 41/41 (Q4_K) | Q5_0 → hardlink stock Q8_0 PLE | ✓ boots after PLE fix |
+| IQ4_XS | uniform 41/41 | — | ✓ boots as shipped |
+
+The stock Q8_0 PLE is byte-identical across tiers and models (same sha256), so
+the Q4 tiers' failing PLE slot is fixed by hard-linking one verified table —
+no re-download.
+
+Measured on the live engine (solo, MTP on):
+
+| variant | size | experts streamed from RAM | decode | MTP acceptance |
+|---|---|---|---|---|
+| Unbound Q8_0 | 35.6 GiB | — | ~112 tok/s | — |
+| Unbound Q4_K_S | 20.2 GiB | **0 / 10 240** (full VRAM fit) | ~140–145 tok/s | ~66 % |
+| SC117 Q6_K_XL (resident) | — | — | **166 tok/s** | **92 %** |
+
+The ranking is the finding: **draft acceptance dominates effective speed more
+than VRAM fit does** — the fully-resident Q4_K_S loses to SC117 Q6 despite
+streaming nothing from RAM. Dashboard swaps between the three variants measure
+132–162 s warm, with auto-rollback armed; the dashboard reports which variant
+is live.
+
 ## Reproducing
 
 ```bash

@@ -161,3 +161,37 @@ Real error (surfaced by the §7 reporting fix, deterministic x3):
   If the verify windows pass but produce wrong text, re-check the §8 placed-Q5_K row stride (2048x176 B) against
   L.down_e_stride on both cards — but the k_moe_down row addressing (row * w.row_a) is what the prompt path's
   Q5_K kernels already proved.
+
+## 11. Mixed-quant stacking gate + PLE hardlink (2026-12-12, Unbound ladder)
+- New wall on nokeepai/Qwen4-35B-A3B-Unbound-GGUF: the engine stacks each MoE block's
+  `ffn_gate_exps` + `ffn_up_exps` into ONE matrix (model.cpp expert_rows2) and throws
+  `blk.N.ffn_gate_exps.weight and blk.N.ffn_up_exps.weight do not stack` when the pair's
+  quant TYPES differ — boot crash-loop even though every geometry KV passed and the PLE gate
+  is satisfied. No env escape. llama.cpp tolerates mixed types; strata does not.
+- Measured: Q6_K = 10+ mismatched blocks (e.g. blk.0 gate=Q6_K/up=Q8_0) → dead; Q4_K_M = 11
+  mismatched (gate=Q4_K/up=Q6_K) → dead; Q8_0 = 41/41 uniform; Q4_K_S and IQ4_XS also uniform
+  → all three boot as shipped. A whole-shard dtype histogram HIDES the mismatch (counts look
+  plausible) — only per-block gate/up grouping exposes it (scripts/expert_types.py).
+- PLE gate interaction: Q4_K_M/Q4_K_S ship a Q5_0 PLE (gate-fail) → hardlink the stock Q8_0
+  PLE (sha 537fac73…, byte-identical across tiers AND models; PLE is untouched stock per the
+  repo's README) into the shard-2 slot, named -00002-of-00002.gguf beside shard 1 (the engine
+  discovers shards by naming).
+- Pre-boot verification ritual (mandatory, before any full download): (1) repo MANIFEST.tsv at
+  the HF root = exact bytes + sha256 per file (curl -sL — resolve URL 302s); (2) range-fetch
+  shard-1 header (curl -sL -r 0-67108863; 8 MB overflows on the tokenizer KV) → gguf_kv.py for
+  geometry KVs; (3) expert_types.py on the same window → per-block gate/up/down agreement;
+  (4) shard-2 → per_layer_token_embd.weight ∈ {IQ4_NL, Q8_0}; shard-1 → confirm blk.40.nextn.*
+  (MTP) present. A tier failing any check is SKIPPED, not downloaded-and-discovered-at-boot.
+- Log-file rule: the profile's `log` key names the engine log — a candidate profile may point at
+  a DIFFERENT file than the live one; read the file the CANDIDATE profile names, or you tail a
+  log full of the old model's success and miss the crash. Grep the candidate's log for
+  `sfnx: failed` FIRST. Crash-loop vs slow load: crash-loop = repeated `engine started` lines
+  with an `sfnx: failed:` between them; slow load = progressive `fnx vram: prosto po …` lines.
+- Live sets: /data/flash-next-abl/qwen4-unbound-q4ks/ (Q4_K_S 20.2 GiB — 0 of 10240 experts in
+  RAM, ~140–145 tok/s, MTP ~66 %) and qwen4-unbound-q8/ (Q8_0 35.6 GiB, ~112 tok/s). SC117 Q6
+  stays fastest (166 tok/s, MTP 92 %) — draft acceptance beats VRAM fit for effective speed.
+- Dash: fanctld /brain?set=sc117|unbound-q8|unbound-q4ks (cp brain-<variant>.json →
+  q4-profile.json, stop other units, restart strata-q4); /model returns a `variant` field;
+  swaps measured 132–162 s warm. Profiles carry "reasoning_effort": "low" (shim steering
+  sentence; reasoning ~90 chars vs ~2700 default on rich prompts).
+
